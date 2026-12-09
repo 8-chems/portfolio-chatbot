@@ -1,0 +1,86 @@
+name: Deploy Chatbot Widget to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache ONNX embedding model
+        id: cache-model
+        uses: actions/cache@v4
+        with:
+          path: assets/chatbot/models/Xenova/all-MiniLM-L6-v2
+          key: onnx-model-Xenova-all-MiniLM-L6-v2
+
+      - name: Download ONNX embedding model
+        if: steps.cache-model.outputs.cache-hit != 'true'
+        run: |
+          pip install --no-cache-dir huggingface_hub
+          python scripts/download_model.py Xenova/all-MiniLM-L6-v2
+
+      - name: Inject AI_BASE_URL into knowledge-loader.js
+        env:
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          ai_base = os.environ.get("AI_BASE_URL", "").strip()
+          if not ai_base:
+              raise SystemExit("AI_BASE_URL repository variable is not set.")
+
+          loader = Path("assets/chatbot/knowledge-loader.js")
+          text = loader.read_text(encoding="utf-8")
+          if "__AI_BASE_URL__" not in text:
+              raise SystemExit("Placeholder __AI_BASE_URL__ not found in knowledge-loader.js")
+          loader.write_text(text.replace("__AI_BASE_URL__", ai_base), encoding="utf-8")
+          print(f"Injected AI_BASE_URL={ai_base}")
+          PY
+
+      - name: Stage Pages artifact
+        run: |
+          mkdir -p _site
+          cp -r assets _site/assets
+          touch _site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
