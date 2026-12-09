@@ -6,7 +6,7 @@ compatibility_date = "2025-01-01"
 # Comma-separated list of sites allowed to call the proxy (no trailing slash).
 # Add "http://localhost:8000" temporarily when testing locally.
 ALLOWED_ORIGINS = "https://8-chems.github.io"
-LLM_MODEL = "mistral-small"
+LLM_MODEL = "gemini-2.5-flash"
 MAX_TOKENS = "8192"
 RATE_PER_MIN = "8"
 
