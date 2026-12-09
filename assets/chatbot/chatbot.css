@@ -44,6 +44,7 @@
 .cb-head button:hover { background: rgba(255,255,255,.3); }
 .cb-head .cb-pill { font-size: 12px; }
 .cb-head .cb-pill[aria-pressed="true"] { background: #fff; color: var(--cb-accent); font-weight: 600; }
+.cb-warn { padding: 6px 12px; font-size: 11.5px; line-height: 1.35; background: #fff8e1; color: #7a5200; border-bottom: 1px solid #f0dfa8; }
 
 .cb-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .cb-msg { max-width: 88%; padding: 9px 12px; border-radius: 14px; word-wrap: break-word; overflow-wrap: anywhere; }

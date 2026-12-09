@@ -41,6 +41,7 @@
         <button data-a="min" aria-label="Minimize" title="Minimize">–</button>
         <button data-a="close" aria-label="Close and reset" title="Close and reset">×</button>
       </header>
+      <div class="cb-warn" role="note">⚠️ Experimental preview: uses a lightweight model and data sources under review, so answers may be incomplete or inaccurate.</div>
       <div class="cb-messages" aria-live="polite"></div>
       <div class="cb-suggest"></div>
       <div class="cb-foot">AI can make mistakes. Your questions are sent to a language-model service to write the answer.</div>
