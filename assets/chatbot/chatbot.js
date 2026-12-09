@@ -72,11 +72,39 @@
   // ---------- helpers ----------
   const scroll = () => { msgs.scrollTop = msgs.scrollHeight; };
 
-  function addMsg(kind, text) {
+  function addMsg(kind, text, sources = null) {
     const el = document.createElement("div");
     el.className = "cb-msg " + (kind === "user" ? "cb-user" : kind === "error" ? "cb-err" : "cb-bot");
-    if (kind === "bot" && S.mods) el.innerHTML = S.mods.md.renderMarkdown(text); // renderer escapes HTML first
-    else el.textContent = text;                                                    // never innerHTML for raw text
+    if (kind === "bot" && S.mods) {
+      el.innerHTML = S.mods.md.renderMarkdown(text); // renderer escapes HTML first
+      if (sources && sources.length) {
+        const box = document.createElement("details");
+        box.className = "cb-sources";
+        box.open = true;
+        const sum = document.createElement("summary");
+        sum.textContent = `Sources (${sources.length})`;
+        const ul = document.createElement("ul");
+        for (const d of sources) {
+          const li = document.createElement("li");
+          if (d.url && /^https?:\/\//i.test(d.url)) {
+            const a = document.createElement("a");
+            a.href = d.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+            a.textContent = d.title;
+            li.appendChild(a);
+          } else {
+            li.appendChild(document.createTextNode(d.title));
+          }
+          if (d.category) {
+            const tag = document.createElement("span");
+            tag.textContent = ` (${d.category})`;
+            li.appendChild(tag);
+          }
+          ul.appendChild(li);
+        }
+        box.append(sum, ul);
+        el.appendChild(box);
+      }
+    } else el.textContent = text;                                                    // never innerHTML for raw text
     msgs.appendChild(el); scroll();
     return el;
   }
@@ -251,7 +279,7 @@
       t.remove();
       S.history.push({ role: "user", content: text }, { role: "assistant", content: answer });
       persist();
-      addMsg("bot", answer);
+      addMsg("bot", answer, docs);
     } catch (e) {
       t.remove(); addMsg("error", e.message || "Something went wrong.");
     } finally {
