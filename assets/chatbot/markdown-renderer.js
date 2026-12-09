@@ -24,6 +24,14 @@ export function renderMarkdown(md) {
     if (code) { buf.push(raw); continue; }
     let m;
     if ((m = raw.match(/^#{1,6}\s+(.*)/))) { close(); out.push("<h4>" + inline(m[1]) + "</h4>"); }
+    else if (/^\s*\|?[\s:-]+(?:\|[\s:-]+)+\|?\s*$/.test(raw)) { continue; }
+    else if (/^\s*\|.*\|\s*$/.test(raw)) {
+      const cells = raw.trim().replace(/^\|+|\|+$/g, "").split("|").map((c) => c.trim()).filter(Boolean);
+      if (cells.length) {
+        if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; }
+        out.push("<li>" + cells.map(inline).join(" — ") + "</li>");
+      }
+    }
     else if ((m = raw.match(/^\s*[-*•]\s+(.*)/))) {
       if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; }
       out.push("<li>" + inline(m[1]) + "</li>");

@@ -3,8 +3,8 @@
 // Fallback: the raw ai/knowledge/*.json files + keyword_index.json (keyword search only).
 const AI_BASE_URL = "__AI_BASE_URL__";
 
-const getJSON = async (url) => {
-  const r = await fetch(url, { cache: "default" });
+const getJSON = async (url, cache = "default") => {
+  const r = await fetch(url, { cache });
   if (!r.ok) throw new Error(`${url} → HTTP ${r.status}`);
   return r.json();
 };
@@ -20,7 +20,7 @@ function aiUrl(root, relPath) {
 }
 
 export async function loadConfig(root) {
-  return getJSON(aiUrl(root, "config.json"));
+  return getJSON(aiUrl(root, "config.json"), "no-cache");
 }
 
 export async function loadKnowledge(root, cfg) {
