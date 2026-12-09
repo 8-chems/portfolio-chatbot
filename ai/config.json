@@ -46,7 +46,7 @@
         "default_model": "claude-haiku-5-5"
       }
     },
-    "proxy_url": ""
+    "proxy_url": "https://portfolio-chat.8-chems.workers.dev/chat"
   },
   "system_prompt": [
     "You are the professional AI assistant of Chemseddine Berbague. You answer questions about his professional background, experience, projects, research, skills and technologies.",

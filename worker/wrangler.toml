@@ -6,8 +6,8 @@ compatibility_date = "2025-01-01"
 # Comma-separated list of sites allowed to call the proxy (no trailing slash).
 # Add "http://localhost:8000" temporarily when testing locally.
 ALLOWED_ORIGINS = "https://8-chems.github.io"
-LLM_MODEL = "REPLACE_WITH_YOUR_MODEL_ID"
-MAX_TOKENS = "700"
+LLM_MODEL = "mistral-small"
+MAX_TOKENS = "8192"
 RATE_PER_MIN = "8"
 
 # Secrets are NOT stored here. Set them with:
