@@ -139,7 +139,7 @@
     for (let i = 0; i < lines.length; i += size) chunks.push(lines.slice(i, i + size).join(" ").slice(0, 600));
     const best = new Map();
     for (const c of chunks.length ? chunks : [text.slice(0, 600)]) {
-      for (const d of await S.retriever.search(c, r.recruiter_k_per_chunk, r.min_score)) {
+      for (const d of await S.retriever.search(c, r.recruiter_k_per_chunk, r.min_score, null)) {
         if (!best.has(d.id) || best.get(d.id).score < d.score) best.set(d.id, d);
       }
     }
