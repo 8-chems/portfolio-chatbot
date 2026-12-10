@@ -9,11 +9,12 @@ const docText = (d) => `${d.title}\n${(d.keywords || []).join(", ")}\n${d.text}`
 const INTENT_RULES = [
   ["projects", /\b(projects?|repos?|repositories|github|kaggle|notebooks?|built|portfolio)\b/i],
   ["experience", /\b(experiences?|work(?:ed|ing)?|career|jobs?|roles?|compan(?:y|ies)|employers?|internships?|background|cv|resume)\b/i],
-  ["research", /\b(academic|research(?:er)?|publications?|papers?|phd|doctorate|thesis|lab(?:oratory)?|estin|litan|labged|university|journals?|conferences?)\b/i],
+  ["research", /\b(academic|research(?:er)?|publications?|papers?|phd|doctorate|thesis|lab(?:oratory)?|estin|litan|labged|lipade|university|journals?|conferences?)\b/i],
   ["skills", /\b(skills?|stack|tech(?:nolog(?:y|ies))?|frameworks?|libraries|languages?|tools?)\b/i],
   ["blogger", /\b(blog(?:ger)?|articles?|posts?|writ(?:e|es|ing|ten)|tutorials?|guides?)\b/i],
   ["news", /\b(news|announcements?|updates?|awards?|events?)\b/i],
   ["profile", /\b(who is|about (?:him|chemseddine)|biograph(?:y|ies)|bio|contact|email|location|city|education|degrees?)\b/i],
+  ["cv", /\b(cv|resume|education|degrees?|phd|doctorate|university|experiences?|career|skills?|competencies|projects?|lipade|litan|nechma|ux lab|labged|who is|about (?:him|chemseddine)|background)\b/i],
 ];
 
 export function detectIntentCategories(query) {
