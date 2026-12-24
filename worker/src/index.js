@@ -54,6 +54,8 @@ async function recordVisitor(env, visitor, meta) {
     origin: meta.origin || "",
     source: meta.source || "portfolio",
     ...(meta.question ? { question: String(meta.question).slice(0, 300) } : {}),
+    ...(meta.brief ? { brief: String(meta.brief).slice(0, 1000) } : {}),
+    ...(meta.preset ? { preset: String(meta.preset).slice(0, 120) } : {}),
   };
   console.log("visitor:", JSON.stringify(record));
   if (env.VISITORS && typeof env.VISITORS.put === "function") {
@@ -61,10 +63,41 @@ async function recordVisitor(env, visitor, meta) {
     await env.VISITORS.put(key, JSON.stringify(record));
     await env.VISITORS.put(`latest:${visitor.email}`, JSON.stringify(record));
   }
+  return record;
+}
+
+async function notifyDiscord(env, record) {
+  if (!env.DISCORD_WEBHOOK_URL) return;
+  const briefText = record.brief ? record.brief.slice(0, 950) : "(empty brief)";
+  const presetLabel = record.preset ? `\`${record.preset}\`` : "`custom`";
+  const payload = {
+    embeds: [
+      {
+        title: "New Client Brief Test",
+        color: 0x6366f1,
+        fields: [
+          { name: "Visitor", value: `${record.name}\n${record.email}`, inline: true },
+          { name: "Preset", value: presetLabel, inline: true },
+          { name: "Brief", value: briefText, inline: false },
+        ],
+        footer: { text: `${record.source} • GDPR-consented via Google Sign-In` },
+        timestamp: record.timestamp,
+      },
+    ],
+  };
+  try {
+    await fetch(env.DISCORD_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    console.error("discord notify failed:", err);
+  }
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
     const originOk = allowed.includes(origin);
@@ -88,6 +121,32 @@ export default {
       try { body = await request.json(); } catch { /* optional */ }
       await recordVisitor(env, visitor, { event: "sign_in", origin, source: body.source || "ai-estimator" });
       return json({ ok: true, email: visitor.email, name: visitor.name }, 200, cors);
+    }
+
+    if (url.pathname === "/event" && request.method === "POST") {
+      const visitor = await verifyGoogleToken(request, env);
+      if (!visitor) return json({ error: "Invalid Google token" }, 401, cors);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (rateLimited(ip, Number(env.RATE_PER_MIN) || 12)) return json({ error: "Too many requests" }, 429, cors);
+      let body = {};
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, cors); }
+      const event = typeof body.event === "string" ? body.event : "";
+      if (event !== "brief_test") return json({ error: "Unsupported event" }, 400, cors);
+      const brief = typeof body.brief === "string" ? body.brief.trim() : "";
+      const preset = typeof body.preset === "string" ? body.preset.trim() : "";
+      const record = await recordVisitor(env, visitor, {
+        event: "brief_test",
+        origin,
+        source: typeof body.source === "string" ? body.source : "ai-estimator",
+        brief,
+        preset,
+      });
+      if (ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(notifyDiscord(env, record));
+      } else {
+        await notifyDiscord(env, record);
+      }
+      return json({ ok: true }, 200, cors);
     }
 
     if (url.pathname !== "/chat" || request.method !== "POST") return json({ error: "Not found" }, 404, cors);
