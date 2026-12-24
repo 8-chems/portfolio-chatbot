@@ -25,6 +25,44 @@ function rateLimited(ip, limit) {
   return ++h.n > limit;
 }
 
+async function verifyGoogleToken(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const idToken = auth.slice(7).trim();
+  if (!idToken || !env.GOOGLE_CLIENT_ID) return null;
+  try {
+    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (data.aud !== env.GOOGLE_CLIENT_ID) return null;
+    if (String(data.email_verified) !== "true") return null;
+    if (!data.sub || !data.email) return null;
+    return { sub: data.sub, email: data.email, name: data.name || data.email, picture: data.picture || "" };
+  } catch {
+    return null;
+  }
+}
+
+async function recordVisitor(env, visitor, meta) {
+  const now = new Date().toISOString();
+  const record = {
+    timestamp: now,
+    email: visitor.email,
+    name: visitor.name,
+    sub: visitor.sub,
+    event: meta.event,
+    origin: meta.origin || "",
+    source: meta.source || "portfolio",
+    ...(meta.question ? { question: String(meta.question).slice(0, 300) } : {}),
+  };
+  console.log("visitor:", JSON.stringify(record));
+  if (env.VISITORS && typeof env.VISITORS.put === "function") {
+    const key = `visit:${now}:${visitor.sub.slice(-8)}`;
+    await env.VISITORS.put(key, JSON.stringify(record));
+    await env.VISITORS.put(`latest:${visitor.email}`, JSON.stringify(record));
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -34,17 +72,32 @@ export default {
       "Access-Control-Allow-Origin": originOk ? origin : (allowed[0] || ""),
       "Vary": "Origin",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Max-Age": "86400",
     };
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
     const url = new URL(request.url);
-    if (url.pathname !== "/chat" || request.method !== "POST") return json({ error: "Not found" }, 404, cors);
     if (!originOk) return json({ error: "Origin not allowed" }, 403, cors);
+
+    if (url.pathname === "/identify" && request.method === "POST") {
+      const visitor = await verifyGoogleToken(request, env);
+      if (!visitor) return json({ error: "Invalid Google token" }, 401, cors);
+      let body = {};
+      try { body = await request.json(); } catch { /* optional */ }
+      await recordVisitor(env, visitor, { event: "sign_in", origin, source: body.source || "ai-estimator" });
+      return json({ ok: true, email: visitor.email, name: visitor.name }, 200, cors);
+    }
+
+    if (url.pathname !== "/chat" || request.method !== "POST") return json({ error: "Not found" }, 404, cors);
     if (!env.LLM_API_KEY || !env.LLM_BASE_URL || !env.LLM_MODEL) {
       return json({ error: "Server not configured" }, 500, cors);
+    }
+
+    const visitor = await verifyGoogleToken(request, env);
+    if (env.REQUIRE_AUTH === "true" && !visitor) {
+      return json({ error: "Google sign-in required" }, 401, cors);
     }
 
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -57,6 +110,11 @@ export default {
     const messages = body && body.messages;
     if (typeof system !== "string" || !system || system.length > MAX_SYSTEM_CHARS) return json({ error: "Invalid system prompt" }, 400, cors);
     if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES) return json({ error: "Invalid messages" }, 400, cors);
+
+    if (visitor) {
+      const lastUser = [...messages].reverse().find((m) => m && m.role === "user");
+      await recordVisitor(env, visitor, { event: "chat", origin, source: "ai-estimator", question: lastUser && lastUser.content });
+    }
 
     let total = system.length;
     for (const m of messages) {

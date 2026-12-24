@@ -6,9 +6,20 @@ compatibility_date = "2025-01-01"
 # Comma-separated list of sites allowed to call the proxy (no trailing slash).
 # Add "http://localhost:8000" temporarily when testing locally.
 ALLOWED_ORIGINS = "https://8-chems.github.io"
+GOOGLE_CLIENT_ID = "159926527778-oiomru1dhfrs7tn3nrjtt396oe0vtokr.apps.googleusercontent.com"
 LLM_MODEL = "gemini-2.5-flash"
 MAX_TOKENS = "8192"
 RATE_PER_MIN = "8"
+
+# Optional: bind a Cloudflare KV namespace to persist visitor identities.
+# Create it with:  npx wrangler kv namespace create VISITORS
+# Then uncomment and paste the returned id:
+# [[kv_namespaces]]
+# binding = "VISITORS"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+# Set to "true" to reject unauthenticated /chat requests (leave false to keep anonymous chatbot widget working).
+# REQUIRE_AUTH = "true"
 
 # Secrets are NOT stored here. Set them with:
 #   npx wrangler secret put LLM_API_KEY
